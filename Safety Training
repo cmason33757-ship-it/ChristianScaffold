@@ -1,0 +1,505 @@
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interactive Scaffold Safety Training</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .nav-link {
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        .nav-link.active {
+            background-color: #dbeafe; /* Blue-100 */
+            color: #1e40af; /* Blue-800 */
+            font-weight: 700;
+            border-left: 4px solid #3b82f6;
+            padding-left: 12px;
+        }
+        .nav-link:not(.active) {
+            border-left: 4px solid transparent;
+            padding-left: 16px;
+        }
+        .content-section {
+            display: none;
+            opacity: 0;
+            transition: opacity 0.5s ease;
+        }
+        .content-section.active {
+            display: block;
+            opacity: 1;
+        }
+        .tab-button {
+            transition: all 0.2s ease;
+            padding-bottom: 0.5rem;
+        }
+        .tab-button.active {
+            border-bottom: 3px solid #3b82f6; /* Blue-500 */
+            color: #1e40af; /* Blue-800 */
+            font-weight: 600;
+        }
+        .tab-content {
+            display: none;
+            animation: fadeIn 0.4s;
+        }
+        .tab-content.active {
+            display: block;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 400px;
+            margin-left: auto;
+            margin-right: auto;
+            padding: 20px;
+            background-color: #f8fafc;
+            border-radius: 8px;
+        }
+        /* QUIZ STYLES - IMMEDIATE FEEDBACK */
+        .quiz-option {
+            cursor: pointer;
+            padding: 12px;
+            border: 1px solid #e5e7eb;
+            border-radius: 6px;
+            margin-bottom: 10px;
+            transition: background-color 0.2s, border-color 0.2s;
+            position: relative;
+        }
+        .quiz-option:hover:not([disabled]) {
+            background-color: #eff6ff; /* Blue-50 */
+            border-color: #93c5fd; /* Blue-300 */
+        }
+        .quiz-option.correct {
+            background-color: #dcfce7; /* Green-100 */
+            border-color: #4ade80; /* Green-400 */
+            font-weight: 600;
+        }
+        .quiz-option.incorrect {
+            background-color: #fee2e2; /* Red-100 */
+            border-color: #fca5a5; /* Red-400 */
+            font-weight: 600;
+        }
+        .quiz-option[disabled] {
+            cursor: default;
+        }
+        .feedback-icon {
+            position: absolute;
+            right: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 1.25rem;
+        }
+        .feedback-message {
+            margin-top: -5px;
+            margin-bottom: 15px;
+            padding: 8px 12px;
+            background-color: #fef3c7; /* Yellow-100 */
+            border-left: 4px solid #f59e0b; /* Yellow-500 */
+            color: #b45309; /* Yellow-800 */
+            font-size: 0.9rem;
+            border-radius: 0 0 6px 6px;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800">
+
+    <div class="flex flex-col md:flex-row min-h-screen">
+        
+        <nav class="w-full md:w-64 bg-white md:border-r border-slate-200 p-4 md:sticky md:top-0 md:h-screen">
+            <h1 class="text-xl font-bold text-blue-600 mb-6">🛠️ Scaffold Safety Course</h1>
+            <ul class="space-y-1" id="nav-list">
+                </ul>
+        </nav>
+
+        <main class="flex-1 p-6 md:p-10">
+            
+            <div id="intro" class="content-section space-y-8">
+                <h2 class="text-4xl font-extrabold text-slate-900">Welcome: STOP, INSPECT, PROCEED</h2>
+                <p class="text-xl text-slate-700 max-w-4xl">Welcome to this mandatory safety module. **Falls from elevation** remain the number one cause of serious injury on scaffolds. This course breaks down the **two non-negotiable rules** you must follow every day.</p>
+                
+                <div class="bg-white p-6 rounded-xl shadow-lg border border-slate-100 max-w-4xl">
+                    <h3 class="text-2xl font-semibold text-blue-700 mb-4">Course Goal</h3>
+                    <p class="text-slate-600 mb-4">By the end of this interactive briefing, you will be able to perform a complete pre-shift safety check, identify key hazards, and ensure every scaffold is safe before work begins.</p>
+                    <ul class="list-disc list-inside space-y-2 text-slate-700 ml-4">
+                        <li>Master the **10-Foot Fall Protection Rule**.</li>
+                        <li>Understand proper **access and stability** requirements.</li>
+                        <li>Pass the final **Knowledge Check**.</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div id="data" class="content-section space-y-8">
+                <h2 class="text-4xl font-extrabold text-slate-900">Why It Matters: The Cold Hard Data</h2>
+                <p class="text-xl text-slate-700 max-w-4xl">Compliance saves lives. Notice that **falls** represent the overwhelming majority of serious incidents, which is why our first rule is focused entirely on preventing them.</p>
+                
+                <div class="bg-white p-6 rounded-xl shadow-lg border border-slate-100 max-w-4xl">
+                    <h3 class="text-2xl font-semibold text-red-600 mb-6 text-center">Fatalities by Incident Type</h3>
+                    <div class="chart-container">
+                        <canvas id="scaffoldChart"></canvas>
+                    </div>
+                    <p class="text-center text-sm text-slate-500 mt-4">Data is based on typical industry statistics where Falls are the dominant factor.</p>
+                </div>
+            </div>
+
+            <div id="rule1" class="content-section space-y-8">
+                <h2 class="text-4xl font-extrabold text-slate-900">Rule 1: Fall Protection (The 10-Foot Rule)</h2>
+                <p class="text-xl text-slate-700 max-w-4xl">If the work platform is **10 feet or higher**, fall protection is mandatory. This means a proper **Guardrail System** or a **Personal Fall Arrest System (PFAS)**.</p>
+
+                <div class="bg-white rounded-xl shadow-lg border border-slate-100 max-w-5xl">
+                    <div class="border-b border-slate-200 p-4">
+                        <nav class="flex space-x-8" aria-label="Tabs">
+                            <button class="tab-button active" data-target="rule1-rule">The 3-Part System</button>
+                            <button class="tab-button text-slate-600 hover:text-blue-600" data-target="rule1-hazard">Identifying DANGER</button>
+                        </nav>
+                    </div>
+                    
+                    <div class="p-6">
+                        <div id="rule1-rule" class="tab-content active space-y-4">
+                            <h3 class="text-2xl font-semibold text-blue-700">The 3-Part Guardrail System</h3>
+                            <ul class="list-disc list-inside space-y-2 text-slate-700 ml-4 text-lg">
+                                <li>**Top Rail:** Must be approximately **42 inches high** and withstand 200 lbs of downward force.</li>
+                                <li>**Mid-Rail:** Installed halfway between the top rail and the platform.</li>
+                                <li>**Toeboard:** Required to prevent falling objects (must be a minimum of **3.5 inches high**).</li>
+                            </ul>
+                            <p class="text-slate-600 mt-4 p-4 border-l-4 border-yellow-500 bg-yellow-50">⚠️ **Job Stopper:** If any part of the guardrail system is missing or unsecured, the scaffold is immediately **out of service**.</p>
+                        </div>
+                        
+                        <div id="rule1-hazard" class="tab-content space-y-4">
+                            <h3 class="text-2xl font-semibold text-red-600">Common Non-Compliance Checklist</h3>
+                            <p class="text-lg text-slate-700">The most common fall hazards occur when supervisors rush and miss these critical items:</p>
+                            <ul class="list-disc list-inside space-y-2 text-slate-700 ml-4 text-lg">
+                                <li>**Missing Mid-Rail:** A worker can easily slip or dive under the top rail.</li>
+                                <li>**Unsecured Planking:** Planks that aren't tied or bolted down can shift, causing collapse.</li>
+                                <li>**Wide Gaps:** Gaps between the platform and the uprights that are wider than **1 inch**.</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="rule2" class="content-section space-y-8">
+                <h2 class="text-4xl font-extrabold text-slate-900">Rule 2: Safe Access & Stability</h2>
+                <p class="text-xl text-slate-700 max-w-4xl">You must have a safe way up, and the structure itself must be stable. **Never treat the scaffold frame like a jungle gym.**</p>
+                
+                <div class="bg-white p-6 rounded-xl shadow-lg border border-slate-100 max-w-5xl">
+                    <h3 class="text-2xl font-semibold text-blue-700 mb-4">The Access Rule</h3>
+                    <ul class="list-disc list-inside space-y-2 text-slate-700 ml-4 text-lg mb-6">
+                        <li>**NEVER Climb Cross-Braces!** This is the number one access violation.</li>
+                        <li>Always use a **fixed ladder, stairway, or ramp** designed for the scaffold.</li>
+                        <li>Maintain **Three Points of Contact** (two hands/one foot or one hand/two feet) when climbing.</li>
+                    </ul>
+
+                    <h3 class="text-2xl font-semibold text-blue-700 mb-4">The Stability Rule</h3>
+                    <ul class="list-disc list-inside space-y-2 text-slate-700 ml-4 text-lg">
+                        <li>**Tied-Off:** The scaffold must be secured (tied off) to the building every **26 feet horizontally** and **20 feet vertically**.</li>
+                        <li>**Level:** The scaffold must be erected on a solid foundation and remain **plumb and level**.</li>
+                        <li>**Competent Person:** Only a **trained Competent Person** can erect, dismantle, or alter the scaffold.</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div id="quiz" class="content-section space-y-8">
+                <h2 class="text-4xl font-extrabold text-slate-900">✅ Knowledge Check: Final Assessment</h2>
+                <p class="text-xl text-slate-700 max-w-4xl">This is a mandatory assessment. Select your answer and receive **immediate feedback** before moving to the next question.</p>
+
+                <div class="bg-white p-6 rounded-xl shadow-lg border border-slate-100 max-w-5xl">
+                    <div id="quiz-container">
+                        </div>
+                    <div id="quiz-summary" class="mt-8 p-4 border border-gray-300 rounded-lg hidden">
+                        <h3 class="text-2xl font-bold text-slate-900 mb-2">Results Summary</h3>
+                        <p id="final-score" class="text-xl"></p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="fixed bottom-0 left-0 right-0 bg-white border-t border-slate-200 p-4 shadow-2xl md:pl-72">
+                <div class="max-w-7xl mx-auto flex items-center justify-between">
+                    <div class="w-2/3 md:w-3/4">
+                        <p class="text-sm font-medium text-slate-600 mb-1">Course Progress</p>
+                        <div class="w-full bg-slate-200 rounded-full h-2.5">
+                            <div id="progress-bar" class="bg-blue-600 h-2.5 rounded-full transition-all duration-500" style="width: 0%"></div>
+                        </div>
+                    </div>
+                    <button id="continue-button" class="bg-blue-600 text-white font-semibold py-2 px-6 rounded-lg shadow-md hover:bg-blue-700 transition-colors disabled:bg-gray-400">
+                        Continue
+                    </button>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const sections = ['#intro', '#data', '#rule1', '#rule2', '#quiz'];
+            const sectionNames = ["Introduction", "Why It Matters (Data)", "Rule 1: Fall Protection", "Rule 2: Safe Access", "Knowledge Check"];
+            const navList = document.getElementById('nav-list');
+            const navLinks = [];
+            const progressBar = document.getElementById('progress-bar');
+            const continueButton = document.getElementById('continue-button');
+            let currentSectionIndex = 0;
+
+            // --- Navigation Setup ---
+            sections.forEach((hash, index) => {
+                const li = document.createElement('li');
+                const a = document.createElement('a');
+                a.href = hash;
+                a.textContent = sectionNames[index];
+                a.className = 'nav-link text-slate-600 hover:bg-slate-100 hover:text-slate-900 block py-2 px-3 rounded-md';
+                a.onclick = (e) => {
+                    e.preventDefault();
+                    // ALLOW FREE EXPLORATION BY REMOVING THE INDEX CHECK HERE
+                    showSection(index);
+                };
+                li.appendChild(a);
+                navList.appendChild(li);
+                navLinks.push(a);
+            });
+
+            // --- Section & Progress Management ---
+            function updateProgress() {
+                const progress = ((currentSectionIndex + 1) / sections.length) * 100;
+                progressBar.style.width = `${progress}%`;
+            }
+
+            function showSection(index) {
+                currentSectionIndex = index;
+                const targetHash = sections[index];
+                
+                document.querySelectorAll('.content-section').forEach(section => {
+                    section.classList.remove('active');
+                });
+                document.querySelector(targetHash).classList.add('active');
+
+                navLinks.forEach((link, i) => {
+                    link.classList.toggle('active', i === index);
+                    // Ensure all links are always clickable for free exploration
+                    link.style.cursor = 'pointer'; 
+                    link.classList.remove('text-slate-400');
+                });
+                
+                updateProgress();
+                window.location.hash = targetHash;
+
+                // Update Continue Button Text/State
+                if (index < sections.length - 1) {
+                    continueButton.textContent = 'Continue';
+                    continueButton.disabled = false;
+                } else if (index === sections.length - 1) {
+                    // Quiz section
+                    if (!quizCompleted) {
+                        continueButton.textContent = 'Complete Quiz';
+                        // Button should only be enabled when all questions are answered, managed by checkQuizCompletion
+                        continueButton.disabled = true; 
+                    } else if (currentScore >= quizData.length * 0.75) {
+                        continueButton.textContent = 'Finish Course';
+                        continueButton.disabled = false;
+                    } else {
+                        continueButton.textContent = 'Review and Retake';
+                        continueButton.disabled = false;
+                    }
+                }
+            }
+
+            continueButton.addEventListener('click', () => {
+                if (currentSectionIndex < sections.length - 1) {
+                    showSection(currentSectionIndex + 1);
+                } else if (currentSectionIndex === sections.length - 1 && !quizCompleted) {
+                    alert("Please answer all quiz questions before continuing.");
+                } else if (currentScore >= quizData.length * 0.75) {
+                    alert("Congratulations! You have successfully completed the course.");
+                    continueButton.textContent = 'Finished';
+                    continueButton.disabled = true;
+                } else {
+                    // Failed - allow retake by showing first section again
+                    alert("Please review the material before retaking the quiz.");
+                    resetQuiz();
+                    showSection(0); // Go back to the Introduction for review
+                }
+            });
+
+            // --- Tab Logic ---
+            document.querySelectorAll('.tab-button').forEach(button => {
+                button.addEventListener('click', () => {
+                    const targetId = button.getAttribute('data-target');
+                    const parentContainer = button.closest('.bg-white');
+                    parentContainer.querySelectorAll('.tab-button').forEach(btn => btn.classList.remove('active'));
+                    button.classList.add('active');
+                    parentContainer.querySelectorAll('.tab-content').forEach(content => {
+                        content.classList.toggle('active', content.id === targetId);
+                    });
+                });
+            });
+
+            // --- Chart (Data) Logic ---
+            const ctx = document.getElementById('scaffoldChart');
+            if (ctx) {
+                new Chart(ctx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: ['Falls from Elevation', 'Struck by Falling Object', 'Scaffold Collapse/Tip-Over', 'Electrocution'],
+                        datasets: [{
+                            label: 'Causes of Injuries',
+                            data: [72, 18, 7, 3],
+                            backgroundColor: ['#ef4444', '#f59e0b', '#6b7280', '#0ea5e9'],
+                            hoverOffset: 8
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: true,
+                        plugins: {
+                            legend: { position: 'bottom' },
+                            tooltip: { callbacks: { label: (context) => context.label + ': ' + context.parsed + '%' } }
+                        }
+                    }
+                });
+            }
+
+            // --- KNOWLEDGE CHECK QUIZ LOGIC (IMMEDIATE FEEDBACK AND RETAKE) ---
+            const quizData = [
+                {
+                    question: "Q1: Fall protection is mandatory on a scaffold platform at what height or greater?",
+                    options: ["8 feet", "10 feet", "15 feet", "20 feet"],
+                    answer: "10 feet",
+                    feedback: "OSHA's construction standard (and Rule 1) mandates fall protection when working 10 feet or more above a lower level."
+                },
+                {
+                    question: "Q2: Which element of the guardrail system prevents tools from falling onto workers below?",
+                    options: ["Top Rail", "Mid-Rail", "Cross-Brace", "Toeboard"],
+                    answer: "Toeboard",
+                    feedback: "The Toeboard (minimum 3.5 inches high) is specifically designed to contain materials and tools on the platform."
+                },
+                {
+                    question: "Q3: What is the prohibited method for accessing a scaffold?",
+                    options: ["Fixed ladder", "Climbing the cross-braces", "Stairway access", "Ramps"],
+                    answer: "Climbing the cross-braces",
+                    feedback: "Cross-braces are not designed for climbing; they are unstable and highly dangerous for access (Rule 2)."
+                },
+                 {
+                    question: "Q4: A scaffold must be tied off horizontally at intervals no greater than:",
+                    options: ["10 feet", "20 feet", "26 feet", "35 feet"],
+                    answer: "26 feet",
+                    feedback: "Frame scaffolds must be tied off laterally (horizontally) at least every 26 feet to ensure stability."
+                }
+            ];
+
+            const quizContainer = document.getElementById('quiz-container');
+            const quizSummary = document.getElementById('quiz-summary');
+            const finalScoreElement = document.getElementById('final-score');
+            const PASSING_SCORE = quizData.length * 0.75;
+            
+            let quizCompleted = false;
+            let currentScore = 0;
+            let questionsAnswered = 0;
+
+            function checkQuizCompletion() {
+                if (questionsAnswered === quizData.length) {
+                    quizCompleted = true;
+                    
+                    // Enable the continue button once the quiz is completed (pass or fail)
+                    continueButton.disabled = false; 
+                    
+                    finalScoreElement.textContent = `Final Score: ${currentScore} out of ${quizData.length}.`;
+                    quizSummary.classList.remove('hidden');
+                    quizSummary.classList.remove('bg-gray-100', 'bg-red-100', 'bg-green-100');
+                    finalScoreElement.classList.remove('text-red-600', 'text-green-600');
+                    
+                    if (currentScore >= PASSING_SCORE) {
+                        finalScoreElement.textContent += " PASS! Course Complete.";
+                        finalScoreElement.classList.add('text-green-600');
+                        quizSummary.classList.add('bg-green-100');
+                        continueButton.textContent = 'Finish Course';
+                    } else {
+                        finalScoreElement.textContent += " FAIL. Review material and Retake.";
+                        finalScoreElement.classList.add('text-red-600');
+                        quizSummary.classList.add('bg-red-100');
+                        continueButton.textContent = 'Review and Retake';
+                    }
+                }
+            }
+
+            function handleOptionClick(event) {
+                const selectedOption = event.currentTarget;
+                const group = selectedOption.closest('.options-group');
+                const questionIndex = parseInt(group.dataset.question);
+                const isCorrect = selectedOption.dataset.value === quizData[questionIndex].answer;
+                
+                // Exit if already answered
+                if (selectedOption.disabled) return;
+
+                questionsAnswered++;
+
+                // Disable all options in this group after one selection
+                group.querySelectorAll('.quiz-option').forEach(opt => {
+                    opt.disabled = true;
+                    opt.style.pointerEvents = 'none';
+                    if (opt.dataset.value === quizData[questionIndex].answer) {
+                        opt.classList.add('correct');
+                        opt.innerHTML += '<span class="feedback-icon">✔️</span>';
+                    }
+                });
+
+                // Apply feedback to selected option
+                if (isCorrect) {
+                    currentScore++;
+                } else {
+                    selectedOption.classList.add('incorrect');
+                    selectedOption.innerHTML += '<span class="feedback-icon">❌</span>';
+                    
+                    // Add explanatory feedback message
+                    const feedbackMsg = document.createElement('p');
+                    feedbackMsg.className = 'feedback-message';
+                    feedbackMsg.innerHTML = `**Incorrect.** ${quizData[questionIndex].feedback}`;
+                    group.appendChild(feedbackMsg);
+                }
+
+                // Check for quiz completion
+                checkQuizCompletion();
+            }
+
+            function loadQuiz() {
+                quizContainer.innerHTML = quizData.map((q, index) => `
+                    <div class="options-group space-y-2 mb-6 p-4 border border-slate-300 rounded-lg transition-opacity duration-500" data-question="${index}">
+                        <p class="font-semibold mb-3 text-lg">${q.question}</p>
+                        ${q.options.map(option => `
+                            <button class="quiz-option block w-full text-left" data-value="${option}">
+                                ${option}
+                            </button>
+                        `).join('')}
+                    </div>
+                `).join('');
+
+                document.querySelectorAll('.quiz-option').forEach(option => {
+                    option.addEventListener('click', handleOptionClick);
+                });
+            }
+
+            function resetQuiz() {
+                quizCompleted = false;
+                currentScore = 0;
+                questionsAnswered = 0;
+                quizSummary.classList.add('hidden');
+                continueButton.textContent = 'Complete Quiz';
+                continueButton.disabled = true;
+                loadQuiz(); // Reloads the questions
+            }
+
+
+            // --- Initial Load ---
+            loadQuiz();
+            showSection(0); 
+        });
+    </script>
+</body>
+</html>
